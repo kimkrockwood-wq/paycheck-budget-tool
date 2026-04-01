@@ -1,1 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paycheck Budget Tool</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #d1d5db;
+      --accent: #2563eb;
+      --good: #166534;
+      --bad: #991b1b;
+      --warn: #92400e;
+      --soft-good: #dcfce7;
+      --soft-bad: #fee2e2;
+      --soft-warn: #fef3c7;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+    }
+
+    p.subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input, select, button {
+      font: inherit;
+    }
+
+    input[type="number"], input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .stat .value {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .warn { color: var(--warn); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 12px 10px;
+      background: #f3f4f6;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    tbody td {
+      padding: 10px;
+      border-bottom: 1px solid #eceff3;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    tbody tr.group-row td {
+      background: #f9fafb;
+      font-weight: 700;
+      color: #111827;
+      border-top: 1px solid var(--line);
+    }
+
+    .num {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 5px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .pill.good { background: var(--soft-good); color: var(--good); }
+    .pill.bad { background: var(--soft-bad); color: var(--bad); }
+    .pill.warn { background: var(--soft-warn); color: var(--warn); }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .tiny {
+      padding: 6px 8px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .section {
+      margin-top: 18px;
+    }
+
+    .totals {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .total-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .total-card .heading {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .total-card .amount {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .footer-note {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .totals { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      .stats { grid-template-columns: 1fr; }
+      table, thead, tbody, th, td, tr { display: block; }
+      thead { display: none; }
+      tbody tr {
+        border-bottom: 1px solid var(--line);
+        padding: 8px 0;
+      }
+      tbody td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      tbody td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Paycheck Budget Tool</h1>
+    <p class="subtitle">A simple paycheck-based budget with monthly targets, paycheck allocations, actual spending, and variance tracking.</p>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>Income Setup</h2>
+          <div class="field">
+            <label for="monthlyIncome">Monthly Income</label>
+            <input id="monthlyIncome" type="number" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="paycheckAmount">Paycheck Amount</label>
+            <input id="paycheckAmount" type="number" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="payFrequency">Pay Frequency</label>
+            <select id="payFrequency">
+              <option value="2">2x per month</option>
+              <option value="26">Biweekly (26/year)</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button class="btn-primary" id="saveIncomeBtn">Save Income</button>
+            <button class="btn-secondary" id="loadDefaultsBtn">Load Your Starting Plan</button>
+          </div>
+        </div>
+
+        <div class="card section">
+          <h2>Add or Edit Budget Line</h2>
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category">
+              <option value="Needs">Needs</option>
+              <option value="Sinking">Sinking</option>
+              <option value="Lifestyle">Lifestyle</option>
+              <option value="Savings">Savings</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="itemName">Item</label>
+            <input id="itemName" type="text" placeholder="e.g., Rent" />
+          </div>
+          <div class="field">
+            <label for="monthlyBudget">Monthly Budget</label>
+            <input id="monthlyBudget" type="number" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="paycheck1">Paycheck 1 Allocation</label>
+            <input id="paycheck1" type="number" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="paycheck2">Paycheck 2 Allocation</label>
+            <input id="paycheck2" type="number" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="actualSpent">Actual Spent</label>
+            <input id="actualSpent" type="number" step="0.01" value="0" />
+          </div>
+          <input id="editId" type="hidden" />
+          <div class="actions">
+            <button class="btn-primary" id="saveLineBtn">Save Line</button>
+            <button class="btn-secondary" id="clearFormBtn">Clear</button>
+          </div>
+        </div>
+
+        <div class="card section">
+          <h2>Data Tools</h2>
+          <div class="actions">
+            <button class="btn-secondary" id="exportBtn">Export JSON</button>
+            <button class="btn-secondary" id="importBtn">Import JSON</button>
+            <button class="btn-danger" id="resetBtn">Reset Everything</button>
+          </div>
+          <p class="footer-note">The tool saves automatically in your browser using localStorage.</p>
+        </div>
+      </div>
+
+      <div>
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Item</th>
+              <th class="num">Monthly</th>
+              <th class="num">Paycheck 1</th>
+              <th class="num">Paycheck 2</th>
+              <th class="num">Actual</th>
+              <th class="num">Variance</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="budgetBody"></tbody>
+        </table>
+
+        <div class="totals" id="totals"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultState = {
+      income: {
+        monthlyIncome: 5000,
+        paycheckAmount: 2500,
+        payFrequency: 2
+      },
+      lines: [
+        { id: crypto.randomUUID(), category: 'Needs', item: 'Rent', monthly: 2200, p1: 2200, p2: 0, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Needs', item: 'Tuition', monthly: 500, p1: 0, p2: 500, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Needs', item: 'Utilities', monthly: 250, p1: 0, p2: 250, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Needs', item: 'Phone/Internet', monthly: 150, p1: 0, p2: 150, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Needs', item: 'Insurance', monthly: 15, p1: 0, p2: 15, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Needs', item: 'Groceries', monthly: 300, p1: 150, p2: 150, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Needs', item: 'Gas (cars)', monthly: 40, p1: 20, p2: 20, actual: 0 },
+
+        { id: crypto.randomUUID(), category: 'Sinking', item: 'Car Maintenance', monthly: 150, p1: 0, p2: 150, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Sinking', item: 'Health', monthly: 150, p1: 0, p2: 150, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Sinking', item: 'Kids', monthly: 150, p1: 0, p2: 150, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Sinking', item: 'Home/Misc', monthly: 150, p1: 0, p2: 150, actual: 0 },
+
+        { id: crypto.randomUUID(), category: 'Lifestyle', item: 'Eating Out', monthly: 200, p1: 0, p2: 200, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Lifestyle', item: 'MPC Donation', monthly: 155, p1: 0, p2: 155, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Lifestyle', item: 'Therapy', monthly: 190, p1: 0, p2: 190, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Lifestyle', item: 'Personal/Misc', monthly: 100, p1: 0, p2: 100, actual: 0 },
+
+        { id: crypto.randomUUID(), category: 'Savings', item: 'Emergency Fund', monthly: 100, p1: 0, p2: 100, actual: 0 },
+        { id: crypto.randomUUID(), category: 'Savings', item: 'Retirement', monthly: 100, p1: 0, p2: 100, actual: 0 }
+      ]
+    };
+
+    let state = loadState();
+
+    const monthlyIncomeEl = document.getElementById('monthlyIncome');
+    const paycheckAmountEl = document.getElementById('paycheckAmount');
+    const payFrequencyEl = document.getElementById('payFrequency');
+
+    const categoryEl = document.getElementById('category');
+    const itemNameEl = document.getElementById('itemName');
+    const monthlyBudgetEl = document.getElementById('monthlyBudget');
+    const paycheck1El = document.getElementById('paycheck1');
+    const paycheck2El = document.getElementById('paycheck2');
+    const actualSpentEl = document.getElementById('actualSpent');
+    const editIdEl = document.getElementById('editId');
+
+    document.getElementById('saveIncomeBtn').addEventListener('click', saveIncome);
+    document.getElementById('loadDefaultsBtn').addEventListener('click', () => {
+      state = structuredClone(defaultState);
+      persist();
+      clearForm();
+      render();
+    });
+    document.getElementById('saveLineBtn').addEventListener('click', saveLine);
+    document.getElementById('clearFormBtn').addEventListener('click', clearForm);
+    document.getElementById('exportBtn').addEventListener('click', exportJson);
+    document.getElementById('importBtn').addEventListener('click', importJson);
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+    function loadState() {
+      const raw = localStorage.getItem('paycheck-budget-tool');
+      if (!raw) return structuredClone(defaultState);
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function persist() {
+      localStorage.setItem('paycheck-budget-tool', JSON.stringify(state));
+    }
+
+    function money(value) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(value || 0));
+    }
+
+    function numberOrZero(v) {
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function saveIncome() {
+      state.income.monthlyIncome = numberOrZero(monthlyIncomeEl.value);
+      state.income.paycheckAmount = numberOrZero(paycheckAmountEl.value);
+      state.income.payFrequency = Number(payFrequencyEl.value);
+      persist();
+      render();
+    }
+
+    function saveLine() {
+      const line = {
+        id: editIdEl.value || crypto.randomUUID(),
+        category: categoryEl.value,
+        item: itemNameEl.value.trim(),
+        monthly: numberOrZero(monthlyBudgetEl.value),
+        p1: numberOrZero(paycheck1El.value),
+        p2: numberOrZero(paycheck2El.value),
+        actual: numberOrZero(actualSpentEl.value)
+      };
+
+      if (!line.item) {
+        alert('Please enter an item name.');
+        return;
+      }
+
+      const index = state.lines.findIndex(x => x.id === line.id);
+      if (index >= 0) state.lines[index] = line;
+      else state.lines.push(line);
+
+      persist();
+      clearForm();
+      render();
+    }
+
+    function clearForm() {
+      categoryEl.value = 'Needs';
+      itemNameEl.value = '';
+      monthlyBudgetEl.value = '';
+      paycheck1El.value = '';
+      paycheck2El.value = '';
+      actualSpentEl.value = '0';
+      editIdEl.value = '';
+    }
+
+    function editLine(id) {
+      const line = state.lines.find(x => x.id === id);
+      if (!line) return;
+      categoryEl.value = line.category;
+      itemNameEl.value = line.item;
+      monthlyBudgetEl.value = line.monthly;
+      paycheck1El.value = line.p1;
+      paycheck2El.value = line.p2;
+      actualSpentEl.value = line.actual;
+      editIdEl.value = line.id;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteLine(id) {
+      state.lines = state.lines.filter(x => x.id !== id);
+      persist();
+      render();
+    }
+
+    function totalsFor(lines) {
+      return lines.reduce((acc, line) => {
+        acc.monthly += line.monthly;
+        acc.p1 += line.p1;
+        acc.p2 += line.p2;
+        acc.actual += line.actual;
+        return acc;
+      }, { monthly: 0, p1: 0, p2: 0, actual: 0 });
+    }
+
+    function variance(line) {
+      return line.monthly - line.actual;
+    }
+
+    function varianceClass(value) {
+      if (value > 0) return 'good';
+      if (value < 0) return 'bad';
+      return 'warn';
+    }
+
+    function renderStats() {
+      const statsEl = document.getElementById('stats');
+      const allTotals = totalsFor(state.lines);
+      const remainingMonth = state.income.monthlyIncome - allTotals.monthly;
+      const remainingP1 = state.income.paycheckAmount - allTotals.p1;
+      const remainingP2 = state.income.paycheckAmount - allTotals.p2;
+
+      statsEl.innerHTML = `
+        <div class="stat">
+          <div class="label">Monthly Income</div>
+          <div class="value">${money(state.income.monthlyIncome)}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Budgeted This Month</div>
+          <div class="value">${money(allTotals.monthly)}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Monthly Remaining</div>
+          <div class="value ${remainingMonth >= 0 ? 'good' : 'bad'}">${money(remainingMonth)}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Paycheck 1 / Paycheck 2 Remaining</div>
+          <div class="value ${(remainingP1 >= 0 && remainingP2 >= 0) ? 'good' : 'bad'}">${money(remainingP1)} / ${money(remainingP2)}</div>
+        </div>
+      `;
+    }
+
+    function renderTable() {
+      const body = document.getElementById('budgetBody');
+      const groups = ['Needs', 'Sinking', 'Lifestyle', 'Savings'];
+      body.innerHTML = '';
+
+      groups.forEach(group => {
+        const lines = state.lines.filter(x => x.category === group);
+        const groupTotals = totalsFor(lines);
+
+        const header = document.createElement('tr');
+        header.className = 'group-row';
+        header.innerHTML = `
+          <td colspan="8">${group} — Monthly ${money(groupTotals.monthly)} | P1 ${money(groupTotals.p1)} | P2 ${money(groupTotals.p2)} | Actual ${money(groupTotals.actual)}</td>
+        `;
+        body.appendChild(header);
+
+        lines.forEach(line => {
+          const v = variance(line);
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td data-label="Category">${line.category}</td>
+            <td data-label="Item">${line.item}</td>
+            <td data-label="Monthly" class="num">${money(line.monthly)}</td>
+            <td data-label="Paycheck 1" class="num">${money(line.p1)}</td>
+            <td data-label="Paycheck 2" class="num">${money(line.p2)}</td>
+            <td data-label="Actual" class="num">${money(line.actual)}</td>
+            <td data-label="Variance" class="num"><span class="pill ${varianceClass(v)}">${money(v)}</span></td>
+            <td data-label="Actions">
+              <div class="row-actions">
+                <button class="btn-secondary tiny" data-edit="${line.id}">Edit</button>
+                <button class="btn-danger tiny" data-delete="${line.id}">Delete</button>
+              </div>
+            </td>
+          `;
+          body.appendChild(tr);
+        });
+      });
+
+      body.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.addEventListener('click', () => editLine(btn.dataset.edit));
+      });
+      body.querySelectorAll('[data-delete]').forEach(btn => {
+        btn.addEventListener('click', () => deleteLine(btn.dataset.delete));
+      });
+    }
+
+    function renderTotals() {
+      const totalsEl = document.getElementById('totals');
+      const allTotals = totalsFor(state.lines);
+      const remainingP1 = state.income.paycheckAmount - allTotals.p1;
+      const remainingP2 = state.income.paycheckAmount - allTotals.p2;
+      const actualVariance = allTotals.monthly - allTotals.actual;
+
+      totalsEl.innerHTML = `
+        <div class="total-card">
+          <div class="heading">Paycheck 1 Summary</div>
+          <div class="amount ${remainingP1 >= 0 ? 'good' : 'bad'}">${money(remainingP1)}</div>
+          <div class="footer-note">Income ${money(state.income.paycheckAmount)} − Allocated ${money(allTotals.p1)}</div>
+        </div>
+        <div class="total-card">
+          <div class="heading">Paycheck 2 Summary</div>
+          <div class="amount ${remainingP2 >= 0 ? 'good' : 'bad'}">${money(remainingP2)}</div>
+          <div class="footer-note">Income ${money(state.income.paycheckAmount)} − Allocated ${money(allTotals.p2)}</div>
+        </div>
+        <div class="total-card">
+          <div class="heading">Actual vs Budget</div>
+          <div class="amount ${actualVariance >= 0 ? 'good' : 'bad'}">${money(actualVariance)}</div>
+          <div class="footer-note">Budget ${money(allTotals.monthly)} − Actual ${money(allTotals.actual)}</div>
+        </div>
+      `;
+    }
+
+    function renderIncomeForm() {
+      monthlyIncomeEl.value = state.income.monthlyIncome;
+      paycheckAmountEl.value = state.income.paycheckAmount;
+      payFrequencyEl.value = String(state.income.payFrequency);
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'paycheck-budget-tool.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJson() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'application/json';
+      input.onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed.income || !Array.isArray(parsed.lines)) throw new Error('Invalid file');
+            state = parsed;
+            persist();
+            clearForm();
+            render();
+          } catch {
+            alert('That file could not be imported.');
+          }
+        };
+        reader.readAsText(file);
+      };
+      input.click();
+    }
+
+    function resetAll() {
+      if (!confirm('Reset the entire budget tool?')) return;
+      state = structuredClone(defaultState);
+      persist();
+      clearForm();
+      render();
+    }
+
+    function render() {
+      renderIncomeForm();
+      renderStats();
+      renderTable();
+      renderTotals();
+    }
+
+    render();
+  </script>
+</body>
+</html>
 
